@@ -24,6 +24,7 @@ function makeDefaultState(overrides: Partial<ShareableAppState> = {}): Shareable
       stormReports: false,
       stormTracks: false,
       lightning: false,
+      airQuality: false,
       radarDomes: true,
       rangeRings: true,
     },
@@ -50,6 +51,17 @@ function makeDefaultState(overrides: Partial<ShareableAppState> = {}): Shareable
 }
 
 describe('URL hash state parsing and serialization', () => {
+  it('roundtrips the Air Quality overlay without enabling Nerd Mode', () => {
+    const base = makeDefaultState();
+    expect(serializeUrlHash(base)).not.toContain('aqi=');
+
+    const hash = serializeUrlHash({ ...base, overlays: { ...base.overlays, airQuality: true } });
+    expect(hash).toContain('aqi=1');
+    const parsed = parseUrlHash(hash);
+    expect(parsed.airQuality).toBe(true);
+    expect(parsed.proMode).toBeUndefined();
+  });
+
   it('omits defaults cleanly and roundtrips non-default Nerd + Waves + 3D state', () => {
     const state = makeDefaultState({
       camera: { center: [-97.278, 35.333], zoom: 7.2, bearing: -25, pitch: 52 },

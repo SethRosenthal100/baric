@@ -8,3 +8,4 @@ test-results/
 worker/dist/
 worker/*.sqlite*
 worker/.dev.vars
+.claude/settings.local.json

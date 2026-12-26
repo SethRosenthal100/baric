@@ -90,6 +90,8 @@ interface TopBarProps {
   onToggleStormTracks: () => void;
   lightningEnabled: boolean;
   onToggleLightning: () => void;
+  airQualityEnabled: boolean;
+  onToggleAirQuality: () => void;
   canInstallPwa: boolean;
   isStandalonePwa: boolean;
   onInstallPwa: () => void;
@@ -174,6 +176,8 @@ export function TopBar(props: TopBarProps) {
     onToggleStormTracks,
     lightningEnabled,
     onToggleLightning,
+    airQualityEnabled,
+    onToggleAirQuality,
     canInstallPwa,
     isStandalonePwa,
     onInstallPwa,
@@ -274,6 +278,8 @@ export function TopBar(props: TopBarProps) {
         onToggleStormTracks={onToggleStormTracks}
         lightningEnabled={lightningEnabled}
         onToggleLightning={onToggleLightning}
+        airQualityEnabled={airQualityEnabled}
+        onToggleAirQuality={onToggleAirQuality}
         tempEnabled={tempEnabled}
         onToggleTemp={onToggleTemp}
         wavesEnabled={wavesEnabled}

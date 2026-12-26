@@ -44,6 +44,7 @@ import { StormReliefLayer } from './StormReliefLayer';
 import { TemperatureLayer } from './TemperatureLayer';
 import { WaveHeightLayer } from './WaveHeightLayer';
 import { WindParticleLayer } from './WindParticleLayer';
+import { syncAirMonitors } from './airQualityOverlaySync';
 import { findRadarAnchorLayer, loadBasemapStyle, registerBaricUsgsProtocol } from './basemap';
 import {
   applyZoomLayerVisibility,
@@ -1184,6 +1185,7 @@ function WebGLRadarMap(props: WebGLRadarMapProps) {
   const refreshWindRef = useRef<(input: WindRefreshInput) => void>(() => {});
   const refreshMarineRef = useRef<(input: MarineRefreshInput) => void>(() => {});
   const refreshTempRef = useRef<(input: TempRefreshInput) => void>(() => {});
+  const syncAirQualityRef = useRef<() => void>(() => {});
   const syncStormColumnsRef = useRef<(input: StormColumnsSyncInput) => void>(() => {});
 
   // Keep latest callbacks/data accessible in map event handlers without rebinding
@@ -1211,7 +1213,7 @@ function WebGLRadarMap(props: WebGLRadarMapProps) {
       new maplibregl.AttributionControl({
         compact: true,
         customAttribution:
-          'NOAA NEXRAD · GOES GLM · CMORPH2 (UW SSEC) · ECCC · DWD · KNMI · FMI · RainViewer · JMA · MET Norway · SMHI · IEM · NWS · Open-Meteo (CC BY 4.0) · OpenFreeMap · Mapterhorn (3D Terrain) · EOX Sentinel-2 · USGS National Map · NASA GIBS VIIRS',
+          'NOAA NEXRAD · GOES GLM · CMORPH2 (UW SSEC) · ECCC · DWD · KNMI · FMI · RainViewer · JMA · MET Norway · SMHI · IEM · NWS · EPA AirNow · Open-Meteo (CC BY 4.0) · Copernicus CAMS · OpenFreeMap · Mapterhorn (3D Terrain) · EOX Sentinel-2 · USGS National Map · NASA GIBS VIIRS',
       }),
       'bottom-right',
     );
@@ -1330,6 +1332,9 @@ function WebGLRadarMap(props: WebGLRadarMapProps) {
       getLatest: () => latestRef.current,
     });
     refreshTempRef.current = refreshTemp;
+
+    syncAirQualityRef.current = () =>
+      syncAirMonitors(map, () => mapRef.current === map && latestRef.current.overlays.airQuality);
 
     const syncStormColumns = (input: StormColumnsSyncInput) => {
       syncStormColumnsLayer(stormColumnsLayerRef.current, input);
@@ -1647,6 +1652,7 @@ function WebGLRadarMap(props: WebGLRadarMapProps) {
           refreshWindRef.current(cur);
           refreshMarineRef.current(cur);
           refreshTempRef.current(cur);
+          syncAirQualityRef.current();
           syncStormColumnsRef.current(cur);
         };
 
@@ -1909,6 +1915,13 @@ function WebGLRadarMap(props: WebGLRadarMapProps) {
       units,
     });
   }, [tempEnabled, theme, basemap, activeFrameIndex, frames, units]);
+
+  // 3b5. Synchronize EPA AirNow monitors (`frames` advances with each live refresh, re-checking the cache)
+  const airQualityEnabled = overlays.airQuality;
+  useEffect(() => {
+    if (!styleReadyRef.current) return;
+    syncAirQualityRef.current();
+  }, [airQualityEnabled, frames]);
 
   const singleWsrMode =
     proMode &&

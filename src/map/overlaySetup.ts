@@ -18,6 +18,7 @@ import type { StormReliefLayer } from './StormReliefLayer';
 import type { TemperatureLayer } from './TemperatureLayer';
 import type { WaveHeightLayer } from './WaveHeightLayer';
 import type { WindParticleLayer } from './WindParticleLayer';
+import { setupAirMonitorLayers } from './airQualityOverlaySync';
 import {
   ALERTS_FILL,
   ALERTS_LINE,
@@ -114,6 +115,7 @@ export function setupOverlayLayers(
   setupTempLabelsLayer(map, anchor, theme);
   setupIsobarAndCenterLayers(map, anchor, theme, units);
   setupAlertAndStormTrackLayers(map, anchor, theme);
+  setupAirMonitorLayers(map, theme);
   setupStationAndMarkerLayers(map, theme);
   setupMeasurementAndToolLayers(map, theme);
 }

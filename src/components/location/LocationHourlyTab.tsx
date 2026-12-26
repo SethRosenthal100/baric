@@ -25,6 +25,7 @@ import type {
   UnitPreferences,
 } from '../../types/radar';
 import { AirColumnCard } from '../AirColumnCard';
+import { LocationAirQualityCard } from './LocationAirQualityCard';
 import { LocationMarineCard } from './LocationMarineCard';
 import {
   fmtDist,
@@ -184,6 +185,8 @@ export function LocationHourlyTab(props: LocationHourlyTabProps) {
         units={units}
         nowMs={nowMs}
       />
+
+      <LocationAirQualityCard airQuality={weather.airQuality} units={units} nowMs={nowMs} />
 
       {/* Plain-English Best Dry Window Helper */}
       {dryWindow && (

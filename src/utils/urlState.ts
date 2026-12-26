@@ -39,6 +39,7 @@ export interface ParsedUrlState {
   stormReports?: boolean;
   stormTracks?: boolean;
   lightning?: boolean;
+  airQuality?: boolean;
   radarDomes?: boolean;
   rangeRings?: boolean;
   compositeMode?: CompositeMode;
@@ -323,6 +324,9 @@ function parseOverlayParams(params: URLSearchParams, out: ParsedUrlState): void 
   applyBoolField(params, 'ltg', out, (v) => {
     out.lightning = v;
   });
+  applyBoolField(params, 'aqi', out, (v) => {
+    out.airQuality = v;
+  });
   applyBoolField(params, 'domes', out, (v) => {
     out.radarDomes = v;
   });
@@ -511,6 +515,7 @@ function appendOverlayParams(parts: string[], state: ShareableAppState): void {
   if (state.overlays.stormReports) parts.push('lsr=1');
   if (state.overlays.stormTracks) parts.push('tracks=1');
   if (state.overlays.lightning) parts.push('ltg=1');
+  if (state.overlays.airQuality) parts.push('aqi=1');
   if (state.proMode && !state.overlays.radarDomes) parts.push('domes=0');
   if (state.proMode && !state.overlays.rangeRings) parts.push('rings=0');
 }

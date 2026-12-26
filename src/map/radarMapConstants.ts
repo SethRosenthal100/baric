@@ -4,6 +4,7 @@ import type { Level2ScanRef } from '../nexrad/s3Client';
 import type { SteeringVector } from '../providers/steeringFlow';
 import type {
   BasemapStyle,
+  AirMonitorObservation,
   BuoyObservation,
   CompositeMode,
   CrossSectionBaseline,
@@ -131,6 +132,7 @@ export interface RadarMapProps {
   cameraCommand: CameraCommand | null;
   onMapClick: (lat: number, lon: number) => void;
   onSelectBuoy?: (buoy: BuoyObservation) => void;
+  onSelectAirMonitor: (monitor: AirMonitorObservation) => void;
   onSelectStation: (station: RadarStation) => void;
   onSelectAlert: (alert: WeatherAlertFeature) => void;
   onSelectStormCell: (cell: StormCellAttribute | null) => void;
@@ -192,6 +194,9 @@ export const SWELL_ARROW_IMG_LIGHT = 'baric-swell-arrow-light';
 export const BUOYS_SOURCE = 'baric-buoys-src';
 export const BUOYS_DOT = 'baric-buoys-dot';
 export const BUOYS_LABEL = 'baric-buoys-label';
+export const AIR_MONITORS_SOURCE = 'baric-air-monitors-src';
+export const AIR_MONITORS_DOT = 'baric-air-monitors-dot';
+export const AIR_MONITORS_LABEL = 'baric-air-monitors-label';
 export const TEMP_LABELS_SOURCE = 'baric-temp-labels-src';
 export const TEMP_LABELS_LAYER = 'baric-temp-labels-layer';
 export const TDWR_SOURCE = 'baric-tdwr-src';

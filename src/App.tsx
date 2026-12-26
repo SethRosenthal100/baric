@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Compass, Thermometer, Waves, X, Zap } from 'lucide-react';
+import { AirQualityPill } from './components/AirQualityPill';
 import { AlertCenterPanel } from './components/AlertCenterPanel';
 import { AlertDialog } from './components/AlertDialog';
 import { CrossSectionPanel } from './components/CrossSectionPanel';
@@ -34,6 +35,7 @@ import {
 } from './providers/satellite';
 import { setSharedStormTracks } from './providers/steeringFlow';
 import type {
+  AirMonitorObservation,
   CompositeMode,
   CursorTelemetry,
   Level2Volume,
@@ -136,6 +138,7 @@ function buildInitialOverlayState(initialUrl: ParsedUrlState): OverlayState {
     stormReports: initialUrl.stormReports ?? false,
     stormTracks: initialUrl.stormTracks ?? false,
     lightning: initialUrl.lightning ?? false,
+    airQuality: initialUrl.airQuality ?? false,
     radarDomes: initialUrl.radarDomes ?? true,
     rangeRings: initialUrl.rangeRings ?? true,
   };
@@ -200,6 +203,16 @@ function computeAppLayoutFlags(params: {
   return { showWatchdogBanner, installBannerSuppressed, shellClassName, stageClassName };
 }
 
+function hasActiveOverlayPills(
+  overlays: OverlayState,
+  wavesEnabled: boolean,
+  tempEnabled: boolean,
+): boolean {
+  return (
+    tempEnabled || wavesEnabled || overlays.stormTracks || overlays.lightning || overlays.airQuality
+  );
+}
+
 function ActiveOverlayPills({
   tempEnabled,
   wavesEnabled,
@@ -210,6 +223,7 @@ function ActiveOverlayPills({
   onHideWaves,
   onHideStormTracks,
   onHideLightning,
+  onHideAirQuality,
 }: {
   tempEnabled: boolean;
   wavesEnabled: boolean;
@@ -220,8 +234,9 @@ function ActiveOverlayPills({
   onHideWaves: () => void;
   onHideStormTracks: () => void;
   onHideLightning: () => void;
+  onHideAirQuality: () => void;
 }) {
-  if (!overlays.stormTracks && !overlays.lightning && !wavesEnabled && !tempEnabled) return null;
+  if (!hasActiveOverlayPills(overlays, wavesEnabled, tempEnabled)) return null;
 
   return (
     <div
@@ -317,6 +332,7 @@ function ActiveOverlayPills({
           </button>
         </div>
       )}
+      {overlays.airQuality && <AirQualityPill onHide={onHideAirQuality} />}
       {overlays.stormTracks && (
         <div className="active-overlay-pill glass-pill">
           <Compass size={12} className="accent" aria-hidden="true" />
@@ -842,6 +858,10 @@ export default function App() {
     setOverlays((o) => ({ ...o, stormTracks: !o.stormTracks }));
   }, []);
 
+  const handleToggleAirQuality = useCallback(() => {
+    setOverlays((o) => ({ ...o, airQuality: !o.airQuality }));
+  }, []);
+
   const handleToggleLightning = useCallback(() => {
     setOverlays((o) => {
       const next = !o.lightning;
@@ -963,6 +983,15 @@ export default function App() {
     [inspectPoint, tripClip],
   );
 
+  const handleSelectAirMonitor = useCallback(
+    (monitor: AirMonitorObservation) => {
+      if (tripClip.clipRecording) return;
+      tripClip.dismissTripAndClip();
+      inspectPoint(monitor.lat, monitor.lon, `${monitor.siteName} Air Monitor`);
+    },
+    [inspectPoint, tripClip],
+  );
+
   const handleSelectScanKey = useCallback(
     (key: string) => {
       const idx = level2Scans.findIndex((s) => s.key === key);
@@ -1037,6 +1066,7 @@ export default function App() {
     onToggleFuture: handleToggleFuture,
     onToggleStormTracks: handleToggleStormTracks,
     onToggleLightning: handleToggleLightning,
+    onToggleAirQuality: handleToggleAirQuality,
     onToggleRhi: handleToggleRhi,
     onToggleSplitView: handleToggleSplitView,
     onToggleVolumetric3D: handleToggleVolumetric3D,
@@ -1094,7 +1124,7 @@ export default function App() {
       tripOpen: tripClip.tripOpen,
       clipOpen: tripClip.clipOpen,
       rhiMode,
-      hasOverlayPills: tempEnabled || wavesEnabled || overlays.stormTracks || overlays.lightning,
+      hasOverlayPills: hasActiveOverlayPills(overlays, wavesEnabled, tempEnabled),
     });
 
   const isTopBarLoading = timelineLoading || Boolean(level2Status) || radarQuality === 'loading';
@@ -1181,6 +1211,8 @@ export default function App() {
         onToggleStormTracks={handleToggleStormTracks}
         lightningEnabled={overlays.lightning}
         onToggleLightning={handleToggleLightning}
+        airQualityEnabled={overlays.airQuality}
+        onToggleAirQuality={handleToggleAirQuality}
         canInstallPwa={themePrefs.canInstallPwa}
         isStandalonePwa={themePrefs.isStandalonePwa}
         onInstallPwa={themePrefs.handleInstallPwa}
@@ -1284,6 +1316,7 @@ export default function App() {
             cameraCommand={cameraCommand}
             onMapClick={handleMapClick}
             onSelectBuoy={handleSelectBuoy}
+            onSelectAirMonitor={handleSelectAirMonitor}
             onSelectStation={handleSelectStation}
             onSelectAlert={setActiveAlert}
             onSelectStormCell={handleSelectStormCell}
@@ -1344,6 +1377,7 @@ export default function App() {
           onHideWaves={() => setWavesEnabled(false)}
           onHideStormTracks={() => setOverlays((o) => ({ ...o, stormTracks: false }))}
           onHideLightning={() => setOverlays((o) => ({ ...o, lightning: false }))}
+          onHideAirQuality={() => setOverlays((o) => ({ ...o, airQuality: false }))}
         />
 
         <MeasureBar

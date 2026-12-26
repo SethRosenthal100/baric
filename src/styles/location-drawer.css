@@ -592,6 +592,90 @@
   background: rgba(244, 63, 94, 0.12);
 }
 
+/* Air Quality Card (shares the head & hero layout of the Sea State card) */
+.air-quality-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 11px;
+  border-radius: 13px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+/* Official EPA category fills with fixed, contrast-safe text in both themes */
+.air-quality-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  text-align: center;
+  color: #0f172a;
+}
+
+.air-quality-badge.is-good {
+  background: #00e400;
+}
+
+.air-quality-badge.is-moderate {
+  background: #ffff00;
+}
+
+.air-quality-badge.is-sensitive {
+  background: #ff7e00;
+}
+
+.air-quality-badge.is-unhealthy {
+  background: #ff0000;
+}
+
+.air-quality-badge.is-very-unhealthy {
+  background: #8f3f97;
+  color: #ffffff;
+}
+
+.air-quality-badge.is-hazardous {
+  background: #7e0023;
+  color: #ffffff;
+}
+
+.air-quality-readings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.air-quality-readings li {
+  display: grid;
+  grid-template-columns: 44px 28px minmax(0, 1fr);
+  gap: 6px;
+  align-items: baseline;
+}
+
+.air-quality-pollutant,
+.air-quality-source,
+.air-quality-note {
+  color: var(--text-muted);
+}
+
+.air-quality-source {
+  font-size: 10.5px;
+  text-align: right;
+  text-wrap: balance;
+}
+
+.air-quality-note {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 /* Marine / Sea State Card (LocationDrawer on Ocean & Great Lakes clicks) */
 .marine-sea-card {
   display: flex;

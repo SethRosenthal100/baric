@@ -153,6 +153,34 @@ export interface BuoyObservation {
   waterTempC: number | null;
 }
 
+export type AirPollutant = 'pm25' | 'ozone' | 'pm10';
+
+/** Newest hourly observation from one EPA AirNow monitoring site */
+export interface AirMonitorObservation {
+  id: string;
+  siteName: string;
+  lat: number;
+  lon: number;
+  timeMs: number;
+  /** Highest US AQI across the ozone & particulate sensors at this site */
+  aqi: number;
+  pollutantAqi: Record<AirPollutant, number | null>;
+}
+
+export interface AirPollutantReading {
+  pollutant: AirPollutant;
+  aqi: number;
+  /** Nearest measuring site, or `null` when the value is a regional model estimate */
+  monitor: { siteName: string; distanceKm: number; timeMs: number } | null;
+}
+
+export interface PointAirQualitySummary {
+  /** Reading with the highest AQI, which sets the overall category */
+  dominant: AirPollutantReading;
+  readings: AirPollutantReading[];
+  modelPeak24hAqi: number | null;
+}
+
 export interface PointMarineSummary {
   waveHeightM: number;
   waveDirDeg: number | null;
@@ -610,6 +638,7 @@ export interface PointWeather {
   };
   nwsPeriods?: NwsForecastPeriod[];
   marine?: PointMarineSummary;
+  airQuality?: PointAirQualitySummary;
   nearestStation?: {
     station: RadarStation;
     distanceKm: number;
@@ -677,6 +706,7 @@ export interface OverlayState {
   stormReports: boolean;
   stormTracks: boolean;
   lightning: boolean;
+  airQuality: boolean;
   radarDomes: boolean;
   rangeRings: boolean;
 }
