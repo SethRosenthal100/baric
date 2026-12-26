@@ -29,7 +29,7 @@ Named after the baric pressure systems and isobars that drive wind and storms, B
 
 ### Measured & Modeled Air Quality
 - **Live EPA AirNow Monitors (`Q`):** Toggling **Air Quality** lazily plots measured US AQI from ~1,700 AirNow monitors across the US, Canada, and Mexico, colored by official EPA category. One keyless request is shared for 10 minutes; clicking a monitor opens its location.
-- **Air Quality Card:** Clicking any point shows PM2.5, ozone, and PM10. Each pollutant uses its nearest AirNow monitor within 40 km and falls back to the Copernicus CAMS model (via Open-Meteo) only where none exists, with every value labeled as measured or modeled.
+- **Air Quality Card:** Clicking any point shows the AQI and 1-hour concentration (µg/m³ or ppb) of PM2.5, ozone, and PM10. Each pollutant uses its nearest AirNow monitor within 40 km and falls back to the Copernicus CAMS model (via Open-Meteo) only where none exists, with every value labeled as measured or modeled.
 
 ### Time-Shifted Trip Weather Corridor & Storm Clip Exporter
 - **Trip Weather Corridor (`Trip`):** Plans drive routes via OSRM with departure-time offset (`Now` to `+12h`), evaluating weather, precipitation intensity, gusts, and active warning intersections along each time-shifted waypoint.

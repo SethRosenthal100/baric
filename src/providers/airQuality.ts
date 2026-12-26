@@ -28,6 +28,15 @@ export const POLLUTANT_LABELS: Record<AirPollutant, string> = {
   pm10: 'PM10',
 };
 
+const POLLUTANT_UNITS: Record<AirPollutant, string> = {
+  pm25: 'µg/m³',
+  ozone: 'ppb',
+  pm10: 'µg/m³',
+};
+
+/** EPA reference conversion for ozone at 25 °C and 1 atm */
+const OZONE_UGM3_PER_PPB = 1.96;
+
 type AqiTier = 'good' | 'moderate' | 'sensitive' | 'unhealthy' | 'very-unhealthy' | 'hazardous';
 
 interface AqiBand {
@@ -57,6 +66,17 @@ export function describeAqi(aqi: number): AqiBand {
 
 function aqiOrNull(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : null;
+}
+
+/** Clean-air sensor noise can dip slightly below zero; anything lower is a fault or sentinel */
+function concentrationOrNull(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) && v > -15 ? Math.max(0, v) : null;
+}
+
+export function formatConcentration(pollutant: AirPollutant, value: number | null): string {
+  if (value === null) return '—';
+  const digits = pollutant === 'pm25' && value < 100 ? 1 : 0;
+  return `${value.toFixed(digits)} ${POLLUTANT_UNITS[pollutant]}`;
 }
 
 // =========================================================================
@@ -89,6 +109,11 @@ function parseMonitor(raw: Record<string, unknown> | undefined): AirMonitorObser
       ozone: aqiOrNull(raw.OZONE_AQI),
       pm10: aqiOrNull(raw.PM10_AQI),
     },
+    concentrations: {
+      pm25: concentrationOrNull(raw.PM25),
+      ozone: concentrationOrNull(raw.OZONE),
+      pm10: concentrationOrNull(raw.PM10),
+    },
   };
 }
 
@@ -108,7 +133,7 @@ function buildAirNowUrl(bounds?: [west: number, south: number, east: number, nor
   const params = new URLSearchParams({
     where: `OZONEPM_AQI IS NOT NULL AND ValidTime >= CURRENT_TIMESTAMP - INTERVAL '${MONITOR_WINDOW_HOURS}' HOUR`,
     outFields:
-      'AQSID,SiteName,Latitude,Longitude,ValidTime,OZONEPM_AQI,PM25_AQI,OZONE_AQI,PM10_AQI',
+      'AQSID,SiteName,Latitude,Longitude,ValidTime,OZONEPM_AQI,PM25_AQI,OZONE_AQI,PM10_AQI,PM25,OZONE,PM10',
     returnGeometry: 'false',
     orderByFields: 'ValidTime DESC',
     f: 'json',
@@ -182,6 +207,7 @@ export function buildAirMonitorsGeoJson(
 
 interface ModelAirQuality {
   pollutantAqi: Record<AirPollutant, number | null>;
+  concentrations: Record<AirPollutant, number | null>;
   peak24hAqi: number | null;
 }
 
@@ -208,6 +234,7 @@ function findNearestReading(
     best = {
       pollutant,
       aqi,
+      concentration: m.concentrations[pollutant],
       monitor: { siteName: m.siteName, distanceKm: km, timeMs: m.timeMs },
     };
   }
@@ -231,7 +258,10 @@ export function summarizePointAirQuality(
     const measured = findNearestReading(pollutant, lat, lon, monitors, nowMs);
     const modeledAqi = model?.pollutantAqi[pollutant] ?? null;
     if (measured) readings.push(measured);
-    else if (modeledAqi !== null) readings.push({ pollutant, aqi: modeledAqi, monitor: null });
+    else if (model && modeledAqi !== null) {
+      const concentration = model.concentrations[pollutant];
+      readings.push({ pollutant, aqi: modeledAqi, concentration, monitor: null });
+    }
   }
   if (readings.length === 0) return null;
   const dominant = readings.reduce((worst, r) => (r.aqi > worst.aqi ? r : worst));
@@ -245,18 +275,24 @@ async function fetchModelAirQuality(
 ): Promise<ModelAirQuality | null> {
   const url =
     `${AIR_MODEL_API_BASE}?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` +
-    `&current=us_aqi_pm2_5,us_aqi_ozone,us_aqi_pm10&hourly=us_aqi&forecast_hours=24`;
+    `&current=us_aqi_pm2_5,us_aqi_ozone,us_aqi_pm10,pm2_5,ozone,pm10&hourly=us_aqi&forecast_hours=24`;
   const res = await fetchWithTimeout(url, { signal }, 6_500);
   if (!res.ok) return null;
   const json = await safeParseJson<RawAirModelResponse>(res);
   if (!json?.current) return null;
   const hourly = Array.isArray(json.hourly?.us_aqi) ? json.hourly.us_aqi : [];
+  const ozoneUgM3 = concentrationOrNull(json.current.ozone);
   const hourlyAqi = hourly.map(aqiOrNull).filter((v): v is number => v !== null);
   return {
     pollutantAqi: {
       pm25: aqiOrNull(json.current.us_aqi_pm2_5),
       ozone: aqiOrNull(json.current.us_aqi_ozone),
       pm10: aqiOrNull(json.current.us_aqi_pm10),
+    },
+    concentrations: {
+      pm25: concentrationOrNull(json.current.pm2_5),
+      ozone: ozoneUgM3 === null ? null : ozoneUgM3 / OZONE_UGM3_PER_PPB,
+      pm10: concentrationOrNull(json.current.pm10),
     },
     peak24hAqi: hourlyAqi.length > 0 ? Math.max(...hourlyAqi) : null,
   };

@@ -1,5 +1,5 @@
 import { Haze } from 'lucide-react';
-import { POLLUTANT_LABELS, describeAqi } from '../../providers/airQuality';
+import { POLLUTANT_LABELS, describeAqi, formatConcentration } from '../../providers/airQuality';
 import type {
   AirPollutantReading,
   PointAirQualitySummary,
@@ -48,17 +48,30 @@ export function LocationAirQualityCard(props: LocationAirQualityCardProps) {
         </span>
       </div>
 
-      <ul className="air-quality-readings">
-        {readings.map((r) => (
-          <li key={r.pollutant}>
-            <span className="air-quality-pollutant">{POLLUTANT_LABELS[r.pollutant]}</span>
-            <strong>{r.aqi}</strong>
-            <span className="air-quality-source">{describeReadingSource(r, units, nowMs)}</span>
-          </li>
-        ))}
-      </ul>
+      <table className="air-quality-readings">
+        <thead>
+          <tr>
+            <th scope="col">Pollutant</th>
+            <th scope="col">AQI</th>
+            <th scope="col">1-hour amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {readings.map((r) => (
+            <tr key={r.pollutant}>
+              <th scope="row">
+                {POLLUTANT_LABELS[r.pollutant]}
+                <span className="air-quality-source">{describeReadingSource(r, units, nowMs)}</span>
+              </th>
+              <td>{r.aqi}</td>
+              <td>{formatConcentration(r.pollutant, r.concentration)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
 
       <p className="air-quality-note">
+        AQI is a 0–500 index averaged over several hours, so it can differ from the 1-hour amount.{' '}
         {modelPeak24hAqi !== null && `Model 24h peak: AQI ${modelPeak24hAqi}. `}
         Monitors: EPA AirNow (preliminary). Model: CAMS via Open-Meteo.
       </p>

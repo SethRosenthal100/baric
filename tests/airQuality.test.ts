@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildAirMonitorsGeoJson,
   describeAqi,
+  formatConcentration,
   parseAirNowMonitors,
   summarizePointAirQuality,
 } from '../src/providers/airQuality';
@@ -20,11 +21,16 @@ function makeMonitor(overrides: Partial<AirMonitorObservation> = {}): AirMonitor
     timeMs: NOW - HOUR,
     aqi: 26,
     pollutantAqi: { pm25: 21, ozone: 26, pm10: 12 },
+    concentrations: { pm25: 2.7, ozone: 31, pm10: 12 },
     ...overrides,
   };
 }
 
-const MODEL = { pollutantAqi: { pm25: 69, ozone: 6, pm10: 18 }, peak24hAqi: 77 };
+const MODEL = {
+  pollutantAqi: { pm25: 69, ozone: 6, pm10: 18 },
+  concentrations: { pm25: 16.8, ozone: 29, pm10: 20 },
+  peak24hAqi: 77,
+};
 
 describe('AQI categories', () => {
   it('switches category exactly at the official EPA breakpoints', () => {
@@ -87,6 +93,41 @@ describe('AirNow monitor parser', () => {
   });
 });
 
+describe('pollutant concentrations', () => {
+  it('formats each pollutant in its own unit and never confuses missing with zero', () => {
+    expect(formatConcentration('pm25', 4.68)).toBe('4.7 µg/m³');
+    expect(formatConcentration('pm10', 12.4)).toBe('12 µg/m³');
+    expect(formatConcentration('ozone', 31)).toBe('31 ppb');
+    expect(formatConcentration('pm25', 0)).toBe('0.0 µg/m³');
+    expect(formatConcentration('pm25', null)).toBe('—');
+  });
+
+  it('clamps slightly negative sensor noise to zero but discards sentinels', () => {
+    const [monitor] = parseAirNowMonitors({
+      features: [
+        {
+          attributes: {
+            AQSID: 'A',
+            Latitude: 34.2,
+            Longitude: -118.5,
+            ValidTime: NOW,
+            OZONEPM_AQI: 10,
+            PM25: -1.7,
+            PM10: -999,
+            OZONE: 43,
+          },
+        },
+      ],
+    });
+    expect(monitor.concentrations).toEqual({ pm25: 0, ozone: 43, pm10: null });
+  });
+
+  it('takes the AQI and the amount from the same source', () => {
+    const measured = summarizePointAirQuality(LA.lat, LA.lon, [makeMonitor()], MODEL, NOW);
+    expect(measured?.readings[0]).toMatchObject({ pollutant: 'pm25', aqi: 21, concentration: 2.7 });
+  });
+});
+
 describe('point air quality summary', () => {
   it('prefers nearby measurements over a disagreeing model', () => {
     const s = summarizePointAirQuality(LA.lat, LA.lon, [makeMonitor()], MODEL, NOW);
@@ -111,7 +152,12 @@ describe('point air quality summary', () => {
   it('fills only unmeasured pollutants from the model and marks them as modeled', () => {
     const ozoneOnly = makeMonitor({ pollutantAqi: { pm25: null, ozone: 26, pm10: null } });
     const s = summarizePointAirQuality(LA.lat, LA.lon, [ozoneOnly], MODEL, NOW);
-    expect(s?.dominant).toEqual({ pollutant: 'pm25', aqi: 69, monitor: null });
+    expect(s?.dominant).toEqual({
+      pollutant: 'pm25',
+      aqi: 69,
+      concentration: 16.8,
+      monitor: null,
+    });
     expect(s?.readings.find((r) => r.pollutant === 'ozone')?.monitor).not.toBeNull();
   });
 

@@ -165,11 +165,15 @@ export interface AirMonitorObservation {
   /** Highest US AQI across the ozone & particulate sensors at this site */
   aqi: number;
   pollutantAqi: Record<AirPollutant, number | null>;
+  /** Latest 1-hour concentrations: µg/m³ for particulates, ppb for ozone */
+  concentrations: Record<AirPollutant, number | null>;
 }
 
 export interface AirPollutantReading {
   pollutant: AirPollutant;
   aqi: number;
+  /** 1-hour concentration from the same source: µg/m³ for particulates, ppb for ozone */
+  concentration: number | null;
   /** Nearest measuring site, or `null` when the value is a regional model estimate */
   monitor: { siteName: string; distanceKm: number; timeMs: number } | null;
 }
