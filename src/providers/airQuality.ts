@@ -75,6 +75,8 @@ function concentrationOrNull(v: unknown): number | null {
 
 export function formatConcentration(pollutant: AirPollutant, value: number | null): string {
   if (value === null) return '—';
+  // Monitors cannot resolve near-zero values, so avoid implying a precise 0.0
+  if (value < 1) return `Under 1 ${POLLUTANT_UNITS[pollutant]}`;
   const digits = pollutant === 'pm25' && value < 100 ? 1 : 0;
   return `${value.toFixed(digits)} ${POLLUTANT_UNITS[pollutant]}`;
 }
@@ -265,7 +267,12 @@ export function summarizePointAirQuality(
   }
   if (readings.length === 0) return null;
   const dominant = readings.reduce((worst, r) => (r.aqi > worst.aqi ? r : worst));
-  return { dominant, readings, modelPeak24hAqi: model?.peak24hAqi ?? null };
+  const hasMeasurement = readings.some((r) => r.monitor !== null);
+  return {
+    dominant,
+    readings,
+    modelPeak24hAqi: hasMeasurement ? null : (model?.peak24hAqi ?? null),
+  };
 }
 
 async function fetchModelAirQuality(

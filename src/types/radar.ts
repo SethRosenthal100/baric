@@ -182,6 +182,7 @@ export interface PointAirQualitySummary {
   /** Reading with the highest AQI, which sets the overall category */
   dominant: AirPollutantReading;
   readings: AirPollutantReading[];
+  /** Only set when no monitor is nearby: the coarse model can disagree sharply with measurements */
   modelPeak24hAqi: number | null;
 }
 

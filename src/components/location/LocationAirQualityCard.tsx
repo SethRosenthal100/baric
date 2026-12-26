@@ -14,13 +14,21 @@ interface LocationAirQualityCardProps {
   nowMs: number;
 }
 
+const AT_MONITOR_MAX_KM = 0.2;
+
+function describeMonitorDistance(distanceKm: number, units: UnitPreferences): string {
+  if (distanceKm <= AT_MONITOR_MAX_KM) return 'at this monitor';
+  const oneUnitKm = units.distance === 'mi' ? 1.609 : 1;
+  return distanceKm < oneUnitKm ? `under 1 ${units.distance}` : fmtDist(distanceKm, units);
+}
+
 function describeReadingSource(
   { monitor }: AirPollutantReading,
   units: UnitPreferences,
   nowMs: number,
 ): string {
   if (!monitor) return 'Regional model estimate';
-  return `${monitor.siteName} · ${fmtDist(monitor.distanceKm, units)} · ${fmtRelativeTime(monitor.timeMs, nowMs)}`;
+  return `${monitor.siteName} · ${describeMonitorDistance(monitor.distanceKm, units)} · ${fmtRelativeTime(monitor.timeMs, nowMs)}`;
 }
 
 export function LocationAirQualityCard(props: LocationAirQualityCardProps) {

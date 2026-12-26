@@ -98,7 +98,8 @@ describe('pollutant concentrations', () => {
     expect(formatConcentration('pm25', 4.68)).toBe('4.7 µg/m³');
     expect(formatConcentration('pm10', 12.4)).toBe('12 µg/m³');
     expect(formatConcentration('ozone', 31)).toBe('31 ppb');
-    expect(formatConcentration('pm25', 0)).toBe('0.0 µg/m³');
+    expect(formatConcentration('pm25', 0)).toBe('Under 1 µg/m³');
+    expect(formatConcentration('pm25', 1)).toBe('1.0 µg/m³');
     expect(formatConcentration('pm25', null)).toBe('—');
   });
 
@@ -133,7 +134,7 @@ describe('point air quality summary', () => {
     const s = summarizePointAirQuality(LA.lat, LA.lon, [makeMonitor()], MODEL, NOW);
     expect(s?.dominant).toMatchObject({ pollutant: 'ozone', aqi: 26 });
     expect(s?.readings.every((r) => r.monitor !== null)).toBe(true);
-    expect(s?.modelPeak24hAqi).toBe(77);
+    expect(s?.modelPeak24hAqi).toBeNull();
   });
 
   it('does not let a nearer single-pollutant monitor hide worse air measured further away', () => {
@@ -165,6 +166,7 @@ describe('point air quality summary', () => {
     const unusable = [makeMonitor({ timeMs: NOW - 5 * HOUR }), makeMonitor({ lat: 35.5 })];
     const s = summarizePointAirQuality(LA.lat, LA.lon, unusable, MODEL, NOW);
     expect(s?.readings.every((r) => r.monitor === null)).toBe(true);
+    expect(s?.modelPeak24hAqi).toBe(77);
     expect(summarizePointAirQuality(LA.lat, LA.lon, unusable, null, NOW)).toBeNull();
   });
 });
