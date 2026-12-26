@@ -38,6 +38,7 @@ export interface UseKeyboardShortcutsOptions {
   onToggleFuture: () => void;
   onToggleStormTracks: () => void;
   onToggleLightning: () => void;
+  onToggleAirQuality: () => void;
   onToggleRhi: () => void;
   onToggleSplitView: () => void;
   onToggleVolumetric3D: () => void;
@@ -139,6 +140,7 @@ function handleSingleKeyShortcut(key: string, ctx: UseKeyboardShortcutsOptions):
     f: ctx.onToggleFuture,
     t: ctx.onToggleStormTracks,
     l: ctx.onToggleLightning,
+    q: ctx.onToggleAirQuality,
   };
   const direct = handlers[key];
   if (direct) {

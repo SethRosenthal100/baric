@@ -511,6 +511,25 @@ body,
   min-width: 152px;
 }
 
+.active-overlay-pill.is-air-quality {
+  gap: 8px;
+  padding: 5px 6px 5px 10px;
+}
+
+.wave-legend-bar.air-quality-legend-bar {
+  display: flex;
+  overflow: hidden;
+}
+
+.wave-legend-ticks.air-quality-legend-ticks {
+  gap: 0;
+}
+
+.air-quality-legend-bar > span,
+.air-quality-legend-ticks > span {
+  flex: 1;
+}
+
 .active-overlay-pill.is-waves {
   gap: 8px;
   padding: 5px 6px 5px 10px;

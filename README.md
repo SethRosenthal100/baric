@@ -27,6 +27,10 @@ Named after the baric pressure systems and isobars that drive wind and storms, B
 ### Surface 2 m Temperature Gradient & Microclimate Overlay
 - **High-Resolution Local Temperature Heatmap (`E`):** Toggling **Temp** lazily renders a 16-bit-packed WebGL2 2 m air temperature gradient (`TemperatureLayer.ts`, `-35°C` to `45°C+` / `-31°F` to `113°F+`) with whisper-thin `5°C` thermal contours, a crisp `32°F / 0°C` freezing isotherm line, collision-aware temperature labels, hover cursor telemetry, and automatic viewport zoom refinement—exposing sharp coast-to-inland microclimates (such as Los Angeles marine-layer vs. valley heat gradients) and syncing with the `+6h` Future timeline.
 
+### Measured & Modeled Air Quality
+- **Live EPA AirNow Monitors (`Q`):** Toggling **Air Quality** lazily plots measured US AQI from ~1,700 AirNow monitors across the US, Canada, and Mexico, colored by official EPA category. One keyless request is shared for 10 minutes; clicking a monitor opens its location.
+- **Air Quality Card:** Clicking any point shows PM2.5, ozone, and PM10. Each pollutant uses its nearest AirNow monitor within 40 km and falls back to the Copernicus CAMS model (via Open-Meteo) only where none exists, with every value labeled as measured or modeled.
+
 ### Time-Shifted Trip Weather Corridor & Storm Clip Exporter
 - **Trip Weather Corridor (`Trip`):** Plans drive routes via OSRM with departure-time offset (`Now` to `+12h`), evaluating weather, precipitation intensity, gusts, and active warning intersections along each time-shifted waypoint.
 - **One-Click Storm Clip Exporter (`Clip`):** Composites the live WebGL canvas with timestamp/palette/attribution HUD overlays into shareable `WebM` / `MP4` storm loops right in the browser (`stormClipExporter.ts`).
@@ -117,6 +121,7 @@ baric/
 │   │   ├── StormReliefLayer.ts # WebGL2 3D Echo-Top & stratiform storm canopy relief mesh
 │   │   ├── stormReliefLod.ts   # Pitch/zoom hysteresis LOD tile selector for 3D storm relief
 │   │   ├── StormColumns3DLayer.ts # WebGL2 3D severe storm pillars & elevated GLM lightning orbs
+│   │   ├── airQualityOverlaySync.ts # AirNow monitor dots, AQI labels & lazy overlay sync
 │   │   ├── TemperatureLayer.ts # WebGL2 16-bit 2 m surface temperature gradient & freezing isotherm layer
 │   │   ├── WaveHeightLayer.ts  # WebGL2 land-masked marine significant wave height heatmap layer
 │   │   └── WindParticleLayer.ts# WebGL2 2,400-ribbon multi-altitude & Stacked 3D wind layer
@@ -151,6 +156,7 @@ baric/
 │   │   ├── weather.ts          # Open-Meteo geocoding/point forecasts + NWS US point summaries
 │   │   ├── aiEnsemble.ts       # 10-day 6-model (258-member) skill-weighted global AI+physics ensemble
 │   │   ├── airColumnPhysics.ts # 1000–500 hPa warm-nose/sleet/shear detector & Best Dry Window helper
+│   │   ├── airQuality.ts       # EPA AirNow monitors + CAMS model fallback & per-pollutant point summary
 │   │   ├── marine.ts           # Open-Meteo Marine wave/SST grid + edge-cached NOAA NDBC buoys client
 │   │   ├── temperature.ts      # Viewport-adaptive Open-Meteo 2 m surface temperature grid & labels
 │   │   ├── tripCorridor.ts     # OSRM routing + time-shifted drive corridor weather evaluator
@@ -195,6 +201,7 @@ baric/
 | `O` | Toggle Marine Wave Height, Swell Arrows & NOAA NDBC Buoys |
 | `T` | Toggle NEXRAD Storm Tracks |
 | `L` | Toggle GOES GLM Lightning density |
+| `Q` | Toggle EPA AirNow Air Quality monitors |
 | `M` | Toggle Distance & Storm ETA ruler |
 | `A` | Toggle My Alerts Watchdog panel |
 | `V` | Toggle Volumetric 3D NEXRAD raymarcher *(when a WSR-88D dome is selected)* |
@@ -226,7 +233,7 @@ https://baric.app/#map=6.70/35.333/-97.278&3d=1&p=52&nerd=1&dome=KTLX&m=SRV&spli
 | `dbz` | `0..50` (steps of `5`) | Nerd minimum-dBZ Core Filter threshold |
 | `wind`, `temp`, `iso`, `waves` | `0\|1\|10m\|850hPa\|250hPa\|stacked`, `1\|0`, `1\|0`, `1\|0` | Wind streamline layer/altitude (`stacked` enables `3d=1`), Surface 2 m Temp gradient, Baric Isobars, Marine Waves + Buoys |
 | `sat` | `off` \| `clouds` \| `ir` \| `geocolor` \| `vis` \| `wv` \| `night-fog` \| `convection` \| `fire` \| `airmass` | Satellite band / Pro RGB composite |
-| `alerts`, `tracks`, `ltg`, `spc`, `lsr`, `domes`, `rings` | `1\|0` | Warning polygons, storm tracks, GLM lightning, SPC Day 1*, LSRs*, radar domes, range rings (*auto-enables `pro=1`) |
+| `alerts`, `tracks`, `ltg`, `aqi`, `spc`, `lsr`, `domes`, `rings` | `1\|0` | Warning polygons, storm tracks, GLM lightning, AirNow air quality monitors, SPC Day 1*, LSRs*, radar domes, range rings (*auto-enables `pro=1`) |
 | `dome` | 3–5 char ICAO (e.g. `KLOT`, `TORD`) | Selects single-site US radar dome (auto-enables `pro=1`) |
 | `m`, `t` | `REF\|VEL\|SRV\|RHO\|ZDR\|SW\|PHI`, `0.1..25` | Single-site WSR-88D moment and elevation tilt (°) |
 | `split`, `m2` | `1\|0`, `<moment>` | Dual-pane split view (auto-enables `pro=1`) and secondary moment |
@@ -294,7 +301,8 @@ All meteorological and cartographic feeds below are verified directly against `s
 | **Japan Meteorological Agency (JMA)** | 250 m 5-min High-Resolution Precipitation Nowcast tiles & target-time manifest | `www.jma.go.jp` |
 | **MET Norway (MetAlerts)** | Norway & Nordic marine English CAP weather warnings | `api.met.no` |
 | **NOAA National Data Buoy Center (NDBC)** | Live ocean & Great Lakes buoy / C-MAN observations (`latest_obs.txt`, edge-cached 5 min via `baric-api /v1/buoys`) | `www.ndbc.noaa.gov` |
-| **Open-Meteo** | Global geocoding, point & 15-min forecasts, 10-day 6-model ensemble (`gencast025`, `ecmwf_ifs025`, `ecmwf_aifs025`, `gfs025`, `icon_global`, `gem_global`), marine wave/swell/SST grids, multi-altitude wind grids (`10 m`, `850`/`700`/`500`/`250 hPa`), and MSL pressure *(free for non-commercial open projects)* | `api.open-meteo.com`, `ensemble-api.open-meteo.com`, `marine-api.open-meteo.com`, `geocoding-api.open-meteo.com` |
+| **US EPA AirNow** | Hourly preliminary AQI observations (PM2.5, ozone, PM10) from US, Canada & Mexico monitoring sites | `services.arcgis.com` (EPA public feature layer) |
+| **Open-Meteo** | Global geocoding, Copernicus CAMS air quality (`us_aqi_*`), point & 15-min forecasts, 10-day 6-model ensemble (`gencast025`, `ecmwf_ifs025`, `ecmwf_aifs025`, `gfs025`, `icon_global`, `gem_global`), marine wave/swell/SST grids, multi-altitude wind grids (`10 m`, `850`/`700`/`500`/`250 hPa`), and MSL pressure *(free for non-commercial open projects)* | `api.open-meteo.com`, `ensemble-api.open-meteo.com`, `marine-api.open-meteo.com`, `air-quality-api.open-meteo.com`, `geocoding-api.open-meteo.com` |
 | **OSRM (Open Source Routing Machine)** | Free driving route geometry for time-shifted Trip Weather Corridors | `router.project-osrm.org` |
 | **OpenFreeMap** | Free OpenMapTiles vector styles (`dark`, `positron`) & 3D building footprints | `tiles.openfreemap.org` |
 | **Mapterhorn** | Global Terrarium RGB WebP elevation DEM tiles (3D terrain, hillshade & RHI elevation profiles) | `tiles.mapterhorn.com` |

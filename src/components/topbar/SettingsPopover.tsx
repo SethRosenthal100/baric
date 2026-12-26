@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Compass, Download, Ruler, Thermometer, Waves, X, Zap } from 'lucide-react';
+import { Check, Compass, Download, Haze, Ruler, Thermometer, Waves, X, Zap } from 'lucide-react';
 import { RADAR_PALETTES, buildGradientCss } from '../../data/palettes';
 import { REGION_PRESETS } from '../../data/regions';
 import { BASEMAP_ORDER, BASEMAP_SPECS } from '../../map/basemap';
@@ -72,6 +72,8 @@ interface SettingsPopoverProps {
   onToggleStormTracks: () => void;
   lightningEnabled: boolean;
   onToggleLightning: () => void;
+  airQualityEnabled: boolean;
+  onToggleAirQuality: () => void;
   tempEnabled: boolean;
   onToggleTemp: () => void;
   wavesEnabled: boolean;
@@ -699,6 +701,8 @@ function LayersSettingsTab(props: {
   onToggleStormTracks: () => void;
   lightningEnabled: boolean;
   onToggleLightning: () => void;
+  airQualityEnabled: boolean;
+  onToggleAirQuality: () => void;
   tempEnabled: boolean;
   onToggleTemp: () => void;
   wavesEnabled: boolean;
@@ -734,6 +738,8 @@ function LayersSettingsTab(props: {
     onToggleStormTracks,
     lightningEnabled,
     onToggleLightning,
+    airQualityEnabled,
+    onToggleAirQuality,
     tempEnabled,
     onToggleTemp,
     wavesEnabled,
@@ -857,6 +863,20 @@ function LayersSettingsTab(props: {
             <Zap size={12} aria-hidden="true" style={{ marginRight: 4, verticalAlign: -1 }} />
             {lightningEnabled ? 'Live' : 'Off'}
             <span className="kbd-hint"> (L)</span>
+          </button>
+        </div>
+        <div className="setting-label-row">
+          <span className="setting-label">Air Quality Monitors</span>
+          <button
+            type="button"
+            className={`chip-toggle ${airQualityEnabled ? 'is-on' : ''}`}
+            onClick={onToggleAirQuality}
+            aria-pressed={airQualityEnabled}
+            title="Measured US AQI from EPA AirNow monitors across the US, Canada & Mexico (Q)"
+          >
+            <Haze size={12} aria-hidden="true" style={{ marginRight: 4, verticalAlign: -1 }} />
+            {airQualityEnabled ? 'Active' : 'Off'}
+            <span className="kbd-hint"> (Q)</span>
           </button>
         </div>
         <div className="setting-label-row">
@@ -1033,6 +1053,8 @@ export function SettingsPopover(props: SettingsPopoverProps) {
     onToggleStormTracks,
     lightningEnabled,
     onToggleLightning,
+    airQualityEnabled,
+    onToggleAirQuality,
     tempEnabled,
     onToggleTemp,
     wavesEnabled,
@@ -1204,6 +1226,8 @@ export function SettingsPopover(props: SettingsPopoverProps) {
           onToggleStormTracks={onToggleStormTracks}
           lightningEnabled={lightningEnabled}
           onToggleLightning={onToggleLightning}
+          airQualityEnabled={airQualityEnabled}
+          onToggleAirQuality={onToggleAirQuality}
           tempEnabled={tempEnabled}
           onToggleTemp={onToggleTemp}
           wavesEnabled={wavesEnabled}

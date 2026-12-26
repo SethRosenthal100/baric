@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { resolveRawMoment, selectSweepForMoment } from '../nexrad/level2Parser';
 import { applyStormRelativeVelocity, samplePolarTilt } from '../nexrad/polarMath';
+import { getCachedAirMonitorById } from '../providers/airQuality';
 import {
   estimateEchoTopKftFromDbz,
   isPointInNoaaEchoTops,
@@ -25,6 +26,7 @@ import type {
   WindGrid,
 } from '../types/radar';
 import {
+  AIR_MONITORS_DOT,
   ALERTS_FILL,
   BUOYS_DOT,
   STATIONS_DOT,
@@ -95,6 +97,20 @@ function tryHandleStationOrBuoyClick(
   return false;
 }
 
+function tryHandleAirMonitorClick(
+  map: maplibregl.Map,
+  point: maplibregl.Point,
+  cur: RadarMapProps,
+): boolean {
+  if (!cur.overlays.airQuality || !map.getLayer(AIR_MONITORS_DOT)) return false;
+  const id = queryTopFeatureId(map, point, [AIR_MONITORS_DOT]);
+  const monitor = id ? getCachedAirMonitorById(id) : undefined;
+  if (!monitor) return false;
+  cur.onSelectStormCell(null);
+  cur.onSelectAirMonitor(monitor);
+  return true;
+}
+
 export function handleMapClickInteraction(
   map: maplibregl.Map,
   e: maplibregl.MapMouseEvent,
@@ -124,6 +140,7 @@ export function handleMapClickInteraction(
   }
 
   if (tryHandleStationOrBuoyClick(map, e.point, cur, buoysById)) return;
+  if (tryHandleAirMonitorClick(map, e.point, cur)) return;
 
   if (cur.overlays.nwsAlerts && map.getLayer(ALERTS_FILL)) {
     const alertId = queryTopFeatureId(map, e.point, [ALERTS_FILL]);
@@ -146,6 +163,9 @@ function getInteractiveHoverLayers(map: maplibregl.Map, cur: RadarMapProps): str
   if (map.getLayer(STATIONS_DOT)) layers.push(STATIONS_DOT);
   if (cur.wavesEnabled && map.getLayer(BUOYS_DOT)) {
     layers.push(BUOYS_DOT);
+  }
+  if (cur.overlays.airQuality && map.getLayer(AIR_MONITORS_DOT)) {
+    layers.push(AIR_MONITORS_DOT);
   }
   if (cur.overlays.nwsAlerts && map.getLayer(ALERTS_FILL)) {
     layers.push(ALERTS_FILL);

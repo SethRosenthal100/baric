@@ -4,6 +4,7 @@ import {
   Cloud,
   Compass,
   Flame,
+  Haze,
   Layers,
   Radar,
   Radio,
@@ -451,6 +452,15 @@ export function OverlayAndCompositeSections(props: OverlayAndCompositeSectionsPr
             title="Live GOES-19 / GOES-18 GLM Lightning Flash Extent Density (L)"
           >
             <Zap size={13} aria-hidden="true" /> GLM Lightning
+          </button>
+          <button
+            type="button"
+            className={`overlay-chip ${overlays.airQuality ? 'is-on' : ''}`}
+            onClick={() => onUpdateOverlays({ airQuality: !overlays.airQuality })}
+            aria-pressed={overlays.airQuality}
+            title="Measured US AQI from EPA AirNow monitors across the US, Canada & Mexico (Q)"
+          >
+            <Haze size={13} aria-hidden="true" /> Air Quality
           </button>
           <button
             type="button"

@@ -1,5 +1,6 @@
 import { findNearestStation } from '../data/stations';
 import { buildHourlyAirColumns } from './airColumnPhysics';
+import { fetchPointAirQuality } from './airQuality';
 import { fetchPointMarine } from './marine';
 import { fetchWithTimeout, safeParseJson } from '../utils/fetchWithTimeout';
 import type {
@@ -129,12 +130,13 @@ export async function fetchPointWeather(
     `&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,snowfall,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m,temperature_925hPa,relative_humidity_925hPa,wind_speed_925hPa,wind_direction_925hPa,temperature_850hPa,relative_humidity_850hPa,wind_speed_850hPa,wind_direction_850hPa,temperature_700hPa,relative_humidity_700hPa,wind_speed_700hPa,wind_direction_700hPa,temperature_500hPa,relative_humidity_500hPa,wind_speed_500hPa,wind_direction_500hPa,freezing_level_height,cape&forecast_hours=26` +
     `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max&forecast_days=10&timezone=auto`;
 
-  const [omRes, nwsPoint, marinePoint] = await Promise.all([
+  const [omRes, nwsPoint, marinePoint, airQuality] = await Promise.all([
     fetchWithTimeout(omUrl, { signal }, 10_000)
       .then((r) => (r.ok ? safeParseJson<Record<string, unknown>>(r) : null))
       .catch(() => null),
     fetchNwsPointSummary(lat, lon, signal),
     fetchPointMarine(lat, lon, signal),
+    fetchPointAirQuality(lat, lon, signal),
   ]);
 
   const rawCur =
@@ -337,6 +339,7 @@ export async function fetchPointWeather(
     nwsSummary: nwsPoint?.forecast,
     nwsPeriods: nwsPoint?.periods,
     marine: marinePoint ?? undefined,
+    airQuality: airQuality ?? undefined,
     nearestStation,
   };
 }
